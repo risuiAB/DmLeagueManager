@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "DmLeagueManager",
   "resources": {
-    "hash": "sha256-tCDqUG037oK3V5dEKhsUc5+AWc2omOJ6bCJI/xbMv8w=",
+    "hash": "sha256-+YP/C9kVxOSYJHsrHi0uKTfILif7f4UjtFINJ29ux10=",
     "fingerprinting": {
       "Microsoft.AspNetCore.Components.zfn8zaujvd.wasm": "Microsoft.AspNetCore.Components.wasm",
       "Microsoft.AspNetCore.Components.Web.8n9vfp9ny6.wasm": "Microsoft.AspNetCore.Components.Web.wasm",
@@ -54,7 +54,7 @@
       "System.IO.Compression.0ecc5vxb35.wasm": "System.IO.Compression.wasm",
       "System.IO.Pipelines.0ukn2jmtqo.wasm": "System.IO.Pipelines.wasm",
       "System.Linq.Expressions.5g4k282k92.wasm": "System.Linq.Expressions.wasm",
-      "System.Linq.7pyv125qdy.wasm": "System.Linq.wasm",
+      "System.Linq.r6a5vsawha.wasm": "System.Linq.wasm",
       "System.Memory.ea5s54skkj.wasm": "System.Memory.wasm",
       "System.Net.Http.mmj827pf27.wasm": "System.Net.Http.wasm",
       "System.Net.NetworkInformation.a01vqh6qml.wasm": "System.Net.NetworkInformation.wasm",
@@ -91,7 +91,7 @@
       "System.l1ekyr7hdn.wasm": "System.wasm",
       "netstandard.65surfg84j.wasm": "netstandard.wasm",
       "System.Private.CoreLib.wh5lyv7otc.wasm": "System.Private.CoreLib.wasm",
-      "DmLeagueManager.1btjm0dwse.wasm": "DmLeagueManager.wasm",
+      "DmLeagueManager.4rg6euy55x.wasm": "DmLeagueManager.wasm",
       "dotnet.js": "dotnet.js",
       "dotnet.native.1t8lwibe0f.js": "dotnet.native.js",
       "dotnet.runtime.33y5wagaqd.js": "dotnet.runtime.js",
@@ -170,7 +170,7 @@
       "System.IO.Compression.0ecc5vxb35.wasm": "sha256-SGXYlVlPUXe+hTLFRUaizkRgMM+atPoiXaRdlC5lfs0=",
       "System.IO.Pipelines.0ukn2jmtqo.wasm": "sha256-ONdA7TFavpxETEDw0EnrHygQp2nj0mbbjodYTHJ5WIA=",
       "System.Linq.Expressions.5g4k282k92.wasm": "sha256-eypdvJV7MFL29RfylA1Hhoua4jGwHjb8Ys1sfJtgVKg=",
-      "System.Linq.7pyv125qdy.wasm": "sha256-a3poK9zydFEEU6GINvOCe3u/r2ILpL+rCmqMWH4uL7E=",
+      "System.Linq.r6a5vsawha.wasm": "sha256-LS6gIDdhUYSUmh+gHrRRQvkhzYDZc4H4k2rqRnhAQ04=",
       "System.Memory.ea5s54skkj.wasm": "sha256-OoH+RAdScoTNYI3KubICo7zMptP0JOs46WuPS3zGr94=",
       "System.Net.Http.mmj827pf27.wasm": "sha256-otzvV2a/mTP9JpIijc7af8Ni0fxOgv3ooYGhq189i80=",
       "System.Net.NetworkInformation.a01vqh6qml.wasm": "sha256-2jSMMHWx9FUtS7e2Uq7sAJFLrTLHYA7PNGLShc26ymI=",
@@ -205,7 +205,7 @@
       "System.Xml.XDocument.ey7nt5zv5u.wasm": "sha256-BukyHJkU0G8Dn7uoS/YWMsldzIJVMJ2sgRcQc67v0b0=",
       "System.l1ekyr7hdn.wasm": "sha256-5x3GPplpN5WBojtNwBjuek2x2TSs+aU9Kqx4NhXREXU=",
       "netstandard.65surfg84j.wasm": "sha256-+oCsk5+PRk9VIL2fPLKvrvhmR8OzQBlf/S6XlkeWZUc=",
-      "DmLeagueManager.1btjm0dwse.wasm": "sha256-HcExbLBqoFkAn6yCYOhWCVS7peMIfLPzjjBvFv67nnk="
+      "DmLeagueManager.4rg6euy55x.wasm": "sha256-UABr5gTl3kEwbVxWCBMAqF3lCY8Z7KbP9meqUtWGefM="
     }
   },
   "cacheBootResources": true,
