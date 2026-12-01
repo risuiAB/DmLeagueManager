@@ -74,6 +74,7 @@ else
             else
             {
                 <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:100px;">
+                    @{ var currentSeason = allSeasons.FirstOrDefault(season => season.IsActive); }
                     @foreach (var (deck, _) in filteredDecks)
                     {
                         bool isExpanded = expandedDeckId == deck.Id;
@@ -102,6 +103,7 @@ else
                                             }
                                         </div>
                                         <div style="display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11px; color:var(--text-dim); margin-top:2px;">
+                                            <span>今シーズンの使用 @(currentSeason is null ? "—" : $"{CountSeasonUses(currentSeason.Id, deck)}回")</span>
                                             <span>先攻使用率 @(stats.FirstPlayerUsageRate is double rate ? $"{rate:0.#}% ({stats.FirstPlayerGames}/{stats.KnownFirstPlayerGames}試合)" : "—")</span>
                                             <span>本人の平均選出 @(stats.AveragePlayerMatchNumber is double number ? $"{number:0.#}試合目" : "—")</span>
                                         </div>
@@ -338,6 +340,15 @@ else
             deckStatsMap[deck.Id] = await DeckStatsService.GetDeckStatsAsync(
                 deck.Id, targetMatches, globalDeckMap, playerMap);
         }
+    }
+
+    private int CountSeasonUses(int seasonId, Deck deck)
+    {
+        return matchesBySeason.TryGetValue(seasonId, out var matches)
+            ? matches.Count(match =>
+                (match.WinnerPlayerId == deck.PlayerId && match.WinnerDeckId == deck.Id) ||
+                (match.LoserPlayerId == deck.PlayerId && match.LostDeckId == deck.Id))
+            : 0;
     }
 
     private string FormatMatchDetails(DeckMatchRecord record)
