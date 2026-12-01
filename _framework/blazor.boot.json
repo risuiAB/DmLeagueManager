@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "DmLeagueManager",
   "resources": {
-    "hash": "sha256-ns4pPO8RbDgrvtOpx85Dhyd8wjjztn0a0Je4R1TZlG4=",
+    "hash": "sha256-Ov+txove4TWeSc5/l+7uuoEVYSZItE3f/dtG/wXtEzU=",
     "fingerprinting": {
       "Microsoft.AspNetCore.Components.zfn8zaujvd.wasm": "Microsoft.AspNetCore.Components.wasm",
       "Microsoft.AspNetCore.Components.Web.8n9vfp9ny6.wasm": "Microsoft.AspNetCore.Components.Web.wasm",
@@ -91,7 +91,7 @@
       "System.l1ekyr7hdn.wasm": "System.wasm",
       "netstandard.65surfg84j.wasm": "netstandard.wasm",
       "System.Private.CoreLib.wh5lyv7otc.wasm": "System.Private.CoreLib.wasm",
-      "DmLeagueManager.utrav336n0.wasm": "DmLeagueManager.wasm",
+      "DmLeagueManager.n5ldr3ieab.wasm": "DmLeagueManager.wasm",
       "dotnet.js": "dotnet.js",
       "dotnet.native.1t8lwibe0f.js": "dotnet.native.js",
       "dotnet.runtime.33y5wagaqd.js": "dotnet.runtime.js",
@@ -205,7 +205,7 @@
       "System.Xml.XDocument.ey7nt5zv5u.wasm": "sha256-BukyHJkU0G8Dn7uoS/YWMsldzIJVMJ2sgRcQc67v0b0=",
       "System.l1ekyr7hdn.wasm": "sha256-5x3GPplpN5WBojtNwBjuek2x2TSs+aU9Kqx4NhXREXU=",
       "netstandard.65surfg84j.wasm": "sha256-+oCsk5+PRk9VIL2fPLKvrvhmR8OzQBlf/S6XlkeWZUc=",
-      "DmLeagueManager.utrav336n0.wasm": "sha256-njkkTzB31lKifeoVm5A1EohL3fohG8ZdsRd49q7SYWA="
+      "DmLeagueManager.n5ldr3ieab.wasm": "sha256-WzNqsmSKdHgvM3YnElRtjEmUjLkGBcGenynvlTR4wIU="
     }
   },
   "cacheBootResources": true,
