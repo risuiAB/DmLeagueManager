@@ -100,14 +100,6 @@ else
     </div>
 
     <!-- 現在の大会 -->
-    <details class="standings-card" style="margin-bottom:20px; padding:12px 16px;">
-    <summary style="cursor:pointer; font-weight:700;">レギュレーション</summary>
-    <a href="images/regulation.jpeg" target="_blank" rel="noopener" aria-label="レギュレーション画像を元のサイズで開く">
-        <img src="images/regulation.jpeg" alt="旧枠デュエマ PREMIUMのレギュレーションと殿堂カード一覧"
-             style="display:block; max-width:100%; height:auto; margin:12px auto 0;" loading="lazy" />
-    </a>
-    </details>
-
     @if (activeTournament != null)
     {
         @if (recentElimination != null)
@@ -170,6 +162,14 @@ else
             <a href="admin" style="color:var(--accent); font-size:13px;">大会を作成する →</a>
         </div>
     }
+
+    <details class="standings-card" style="margin:20px 0; padding:12px 16px;">
+        <summary style="cursor:pointer; font-weight:700;">レギュレーション</summary>
+        <a href="images/regulation.jpeg" target="_blank" rel="noopener" aria-label="レギュレーション画像を元のサイズで開く">
+            <img src="images/regulation.jpeg" alt="旧枠デュエマ PREMIUMのレギュレーションと殿堂カード一覧"
+                 style="display:block; max-width:100%; height:auto; margin:12px auto 0;" loading="lazy" />
+        </a>
+    </details>
 }
 
 <!-- 試合入力FAB -->
