@@ -190,6 +190,7 @@ else
     private int expandedDeckId = 0;
     private bool loading = true;
     private bool playerLoading = false;
+    private int playerLoadVersion;
 
     protected override async Task OnInitializedAsync()
     {
@@ -213,7 +214,7 @@ else
 
     private async Task SelectPlayer(int playerId)
     {
-        if (selectedPlayerId == playerId && currentPlayerDecks.Any()) return;
+        if (selectedPlayerId == playerId && (playerLoading || currentPlayerDecks.Any())) return;
 
         selectedPlayerId = playerId;
         expandedDeckId = 0;
@@ -221,10 +222,11 @@ else
         StateHasChanged();
 
         // 選択プレイヤーのデータを取得
-        matchesByTournament.Clear();
-        matchesBySeason.Clear();
-        currentPlayerDecks.Clear();
-        globalDeckMap.Clear();
+        var requestedMatchesByTournament = new Dictionary<int, List<Match>>();
+        var requestedMatchesBySeason = new Dictionary<int, List<Match>>();
+        var requestedDecks = new List<(Deck Deck, int TournamentId, bool IsActive)>();
+        var requestedDeckMap = new Dictionary<int, Deck>();
+        var request = ++playerLoadVersion;
 
         foreach (var season in allSeasons)
         {
@@ -232,20 +234,24 @@ else
             foreach (var t in tournamentMap.GetValueOrDefault(season.Id, new()))
             {
                 var matches = await MatchService.GetTournamentMatchesAsync(t.Id);
-                matchesByTournament[t.Id] = matches;
+                if (request != playerLoadVersion) return;
+                requestedMatchesByTournament[t.Id] = matches;
                 seasonMatches.AddRange(matches);
 
                 // 選択プレイヤーの standings だけ取得
                 var standings = await PlayerService.GetTournamentStandingsAsync(t.Id);
+                if (request != playerLoadVersion) return;
                 var sp = standings.FirstOrDefault(s => s.PlayerId == playerId);
                 if (sp != null)
                 {
                     var tdPairs = await DeckService.GetTournamentDecksAsync(sp.Id);
+                    if (request != playerLoadVersion) return;
                     foreach (var (deck, td) in tdPairs)
                     {
-                        globalDeckMap[deck.Id] = deck;
-                        if (!currentPlayerDecks.Any(x => x.Deck.Id == deck.Id && x.TournamentId == t.Id))
-                            currentPlayerDecks.Add((deck, t.Id, td.IsActive));
+                        if (deck.PlayerId != playerId) continue;
+                        requestedDeckMap[deck.Id] = deck;
+                        if (!requestedDecks.Any(x => x.Deck.Id == deck.Id && x.TournamentId == t.Id))
+                            requestedDecks.Add((deck, t.Id, td.IsActive));
                     }
                 }
 
@@ -253,12 +259,17 @@ else
                 foreach (var s in standings)
                 {
                     var allDecks = await DeckService.GetAllByPlayerAsync(s.PlayerId);
-                    foreach (var d in allDecks) globalDeckMap[d.Id] = d;
+                    if (request != playerLoadVersion) return;
+                    foreach (var d in allDecks) requestedDeckMap[d.Id] = d;
                 }
             }
-            matchesBySeason[season.Id] = seasonMatches;
+            requestedMatchesBySeason[season.Id] = seasonMatches;
         }
 
+        matchesByTournament = requestedMatchesByTournament;
+        matchesBySeason = requestedMatchesBySeason;
+        currentPlayerDecks = requestedDecks;
+        globalDeckMap = requestedDeckMap;
         playerLoading = false;
         await RefreshView();
     }
@@ -269,7 +280,8 @@ else
         selectedSeasonId = seasonId;
         selectedTournamentId = tournamentId;
         expandedDeckId = 0;
-        await RefreshView();
+        if (!playerLoading)
+            await RefreshView();
     }
 
     private async Task RefreshView()

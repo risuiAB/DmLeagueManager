@@ -7,5 +7,4 @@ public class AppConfig
     /// Supabase接続準備ができたらfalseに変える。
     /// </summary>
     public bool UseMock { get; set; } = true;
-    ///password = w#8RP2F2TE/ykz
 }

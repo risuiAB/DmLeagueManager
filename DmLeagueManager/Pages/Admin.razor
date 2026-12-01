@@ -280,10 +280,13 @@
     private async Task ExportBackup()
     {
         backupLoading = true;
+        message = null;
+        errorMessage = null;
         try
         {
             var result = await supabase.Rpc("export_all_data", null);
-            var json = result.Content ?? "{}";
+            var json = result.Content ?? throw new InvalidOperationException("バックアップデータが返されませんでした。");
+            ValidateBackup(json);
 
             var fileName = $"dm_backup_{DateTime.Now:yyyyMMdd_HHmmss}.json";
             await JS.InvokeVoidAsync("downloadFile", fileName, "application/json", json);
@@ -306,6 +309,28 @@
         public List<TournamentDeckDto> TournamentDecks { get; set; } = new();
         public List<MatchDto> Matches { get; set; } = new();
         public List<BannedCardDto> BannedCards { get; set; } = new();
+    }
+
+    private static void ValidateBackup(string json)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object)
+            throw new InvalidOperationException("バックアップの形式が正しくありません。");
+
+        var tables = document.RootElement.EnumerateObject().ToLookup(
+            property => property.Name.Replace("_", ""), StringComparer.OrdinalIgnoreCase);
+        string[] requiredTables =
+        [
+            "players", "seasons", "tournaments", "seasonplayers",
+            "decks", "tournamentdecks", "matches", "bannedcards"
+        ];
+
+        foreach (var name in requiredTables)
+        {
+            var entries = tables[name].ToArray();
+            if (entries.Length != 1 || entries[0].Value.ValueKind != System.Text.Json.JsonValueKind.Array)
+                throw new InvalidOperationException($"バックアップに {name} の配列がありません。");
+        }
     }
 
     private record PlayerDto(int Id, string Name, DateTime CreatedAt);
