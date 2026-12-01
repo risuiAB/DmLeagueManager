@@ -24,6 +24,10 @@ public class DeckMatchRecord
     public string OpponentDeckName { get; set; } = "";
     public string OpponentPlayerName { get; set; } = "";
     public DateTime PlayedAt { get; set; }
+    public int SeasonId { get; set; }
+    public int TournamentId { get; set; }
+    public bool? IsFirstPlayer { get; set; }
+    public int? PlayerMatchNumber { get; set; }
 }
 
 public class DeckStatsService(Client supabase, AppConfig config)
@@ -47,6 +51,7 @@ public class DeckStatsService(Client supabase, AppConfig config)
         {
             bool playerWon = m.WinnerPlayerId == deck.PlayerId;
             bool playerLost = m.LoserPlayerId == deck.PlayerId;
+            int? playerMatchNumber = null;
             if (playerWon || playerLost)
             {
                 int matchNumber = playerMatchNumbers.GetValueOrDefault(m.TournamentId) + 1;
@@ -55,6 +60,7 @@ public class DeckStatsService(Client supabase, AppConfig config)
                 {
                     selectionNumberSum += matchNumber;
                     selections++;
+                    playerMatchNumber = matchNumber;
                 }
             }
 
@@ -62,37 +68,38 @@ public class DeckStatsService(Client supabase, AppConfig config)
             if (!won && m.LostDeckId != deckId)
                 continue;
 
+            bool? isFirstPlayer = null;
             if (m.FirstPlayerId.HasValue &&
                 (m.FirstPlayerId == m.WinnerPlayerId || m.FirstPlayerId == m.LoserPlayerId))
             {
+                isFirstPlayer = m.FirstPlayerId == (won ? m.WinnerPlayerId : m.LoserPlayerId);
                 stats.KnownFirstPlayerGames++;
-                if (m.FirstPlayerId == (won ? m.WinnerPlayerId : m.LoserPlayerId))
+                if (isFirstPlayer == true)
                     stats.FirstPlayerGames++;
             }
 
+            var opponentDeckId = won ? m.LostDeckId : m.WinnerDeckId;
+            var opponentPlayerId = won ? m.LoserPlayerId : m.WinnerPlayerId;
+            var record = new DeckMatchRecord
+            {
+                OpponentDeckName = deckMap.GetValueOrDefault(opponentDeckId)?.Name ?? "不明",
+                OpponentPlayerName = playerMap.GetValueOrDefault(opponentPlayerId)?.Name ?? "不明",
+                PlayedAt = m.PlayedAt,
+                SeasonId = m.SeasonId,
+                TournamentId = m.TournamentId,
+                IsFirstPlayer = isFirstPlayer,
+                PlayerMatchNumber = playerMatchNumber
+            };
+
             if (won)
             {
-                // このデッキが勝った試合
-                var lostDeck = deckMap.GetValueOrDefault(m.LostDeckId);
                 stats.WinCount++;
-                stats.WinRecords.Add(new DeckMatchRecord
-                {
-                    OpponentDeckName = lostDeck?.Name ?? "不明",
-                    OpponentPlayerName = playerMap.GetValueOrDefault(m.LoserPlayerId)?.Name ?? "不明",
-                    PlayedAt = m.PlayedAt
-                });
+                stats.WinRecords.Add(record);
             }
             else
             {
-                // このデッキが負けた試合
-                var winnerDeck = deckMap.GetValueOrDefault(m.WinnerDeckId);
                 stats.LoseCount++;
-                stats.LoseRecords.Add(new DeckMatchRecord
-                {
-                    OpponentDeckName = winnerDeck?.Name ?? "不明",
-                    OpponentPlayerName = playerMap.GetValueOrDefault(m.WinnerPlayerId)?.Name ?? "不明",
-                    PlayedAt = m.PlayedAt
-                });
+                stats.LoseRecords.Add(record);
             }
         }
 

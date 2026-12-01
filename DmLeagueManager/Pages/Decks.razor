@@ -132,6 +132,7 @@ else
                                                 <div style="font-size:12px;">
                                                     <span style="color:var(--text-dim)">@r.OpponentPlayerName</span>
                                                     <span style="color:var(--text); margin-left:4px; font-weight:700;">@r.OpponentDeckName</span>
+                                                    <div style="font-size:11px; color:var(--text-dim); margin-top:3px;">@FormatMatchDetails(r)</div>
                                                 </div>
                                                 <div style="font-size:10px; color:var(--text-dim);">@r.PlayedAt.AddHours(9).ToString("MM/dd")</div>
                                             </div>
@@ -148,6 +149,7 @@ else
                                                 <div style="font-size:12px;">
                                                     <span style="color:var(--text-dim)">@r.OpponentPlayerName</span>
                                                     <span style="color:var(--text); margin-left:4px; font-weight:700;">@r.OpponentDeckName</span>
+                                                    <div style="font-size:11px; color:var(--text-dim); margin-top:3px;">@FormatMatchDetails(r)</div>
                                                 </div>
                                                 <div style="font-size:10px; color:var(--text-dim);">@r.PlayedAt.AddHours(9).ToString("MM/dd")</div>
                                             </div>
@@ -336,6 +338,15 @@ else
             deckStatsMap[deck.Id] = await DeckStatsService.GetDeckStatsAsync(
                 deck.Id, targetMatches, globalDeckMap, playerMap);
         }
+    }
+
+    private string FormatMatchDetails(DeckMatchRecord record)
+    {
+        var season = allSeasons.Find(s => s.Id == record.SeasonId);
+        var tournament = tournamentMap.GetValueOrDefault(record.SeasonId)?.Find(t => t.Id == record.TournamentId);
+        var turn = record.IsFirstPlayer switch { true => "先攻", false => "後攻", null => "先攻記録なし" };
+        var matchNumber = record.PlayerMatchNumber is int number ? $"本人の{number}試合目" : "本人の試合順不明";
+        return $"{season?.Name ?? "シーズン不明"} / {tournament?.Name ?? "大会不明"} · {turn} · {matchNumber}";
     }
 
     private void ToggleDeck(int deckId)
