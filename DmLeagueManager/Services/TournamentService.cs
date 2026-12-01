@@ -3,7 +3,7 @@ using Supabase;
 
 namespace DmLeagueManager.Services;
 
-public class TournamentService(Client supabase, AppConfig config)
+public class TournamentService(Client supabase, AppConfig config, PlayerService playerService)
 {
     public async Task<List<Tournament>> GetBySeasonAsync(int seasonId)
     {
@@ -63,6 +63,24 @@ public class TournamentService(Client supabase, AppConfig config)
         };
         var result = await supabase.From<Tournament>().Insert(tournament);
         return result.Model!;
+    }
+
+    public async Task CreateFromPreviousAsync(int seasonId, string name, Tournament source)
+    {
+        if (config.UseMock)
+        {
+            var participants = await playerService.GetTournamentStandingsAsync(source.Id);
+            var tournament = await CreateAsync(seasonId, name, source.DeckCount);
+            foreach (var participant in participants)
+                await playerService.JoinTournamentAsync(seasonId, tournament.Id, participant.PlayerId,
+                    tournament.DeckCount, participant.InitialPoints);
+            return;
+        }
+
+        await supabase.Rpc("create_tournament_from_previous", new
+        {
+            p_season_id = seasonId, p_name = name, p_source_tournament_id = source.Id
+        });
     }
 
     public async Task FinishAsync(int tournamentId, List<SeasonPlayer> standings)

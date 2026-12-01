@@ -42,6 +42,39 @@ public class BannedCardService(Client supabase, AppConfig config)
         return result.Model!;
     }
 
+    public async Task<int> CopyToSeasonAsync(int sourceSeasonId, int targetSeasonId)
+    {
+        if (!config.UseMock)
+        {
+            var result = await supabase.Rpc("copy_season_card_rules", new
+            {
+                p_source_season_id = sourceSeasonId, p_target_season_id = targetSeasonId
+            });
+            return System.Text.Json.JsonSerializer.Deserialize<int>(result.Content
+                ?? throw new InvalidOperationException("引き継ぎ件数を取得できませんでした。"));
+        }
+
+        var source = await GetBySeasonAsync(sourceSeasonId);
+        var target = await GetBySeasonAsync(targetSeasonId);
+        var registered = target.Select(card => (card.CardName, card.Category)).ToHashSet();
+        var additions = source
+            .Where(card => registered.Add((card.CardName, card.Category)))
+            .Select(card => new BannedCard
+            {
+                SeasonId = targetSeasonId,
+                CardName = card.CardName,
+                Category = card.Category
+            })
+            .ToList();
+
+        if (additions.Count == 0) return 0;
+
+        foreach (var card in additions)
+            await AddAsync(card.SeasonId, card.CardName, card.Category);
+
+        return additions.Count;
+    }
+
     public async Task DeleteAsync(int id)
     {
         if (config.UseMock)

@@ -70,9 +70,19 @@
                 <label class="form-label" style="margin-top:8px">使用デッキ数</label>
                 <input class="text-input" type="number" @bind="newTournamentDeckCount" min="1" max="20" />
                 <button class="btn-primary" @onclick="CreateTournament"
-                        disabled="@string.IsNullOrWhiteSpace(newTournamentName)">
+                        disabled="@(creatingTournament || string.IsNullOrWhiteSpace(newTournamentName))">
                     大会を作成
                 </button>
+                @if (previousTournament is not null)
+                {
+                    <button class="btn-primary" @onclick="CreateTournamentFromPrevious"
+                            disabled="@(creatingTournament || string.IsNullOrWhiteSpace(newTournamentName))">
+                        「@previousTournament.Name」の設定を引き継いで作成
+                    </button>
+                    <div class="text-dim" style="font-size:12px; margin-top:8px;">
+                        参加者・使用デッキ数・初期勝ち点を引き継ぎます。
+                    </div>
+                }
             }
             @if (pastTournaments.Any())
             {
@@ -134,6 +144,12 @@
 
         <div class="admin-card">
             <div class="admin-card-title">殿堂カード（@activeSeason.Name）</div>
+            @if (previousCardSeason is not null)
+            {
+                <button class="btn-primary" style="margin-bottom:14px;" @onclick="CopyPreviousSeasonCards" disabled="@copyingCards">
+                    @(copyingCards ? "引き継ぎ中…" : $"「{previousCardSeason.Name}」から引き継ぐ")
+                </button>
+            }
             @if (bannedCards.Any())
             {
                 <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">
@@ -229,9 +245,14 @@
     private Season? activeSeason;
     private Tournament? activeTournament;
     private List<Tournament> pastTournaments = new();
+    private Tournament? previousTournament => pastTournaments.Where(t => t.Status == "finished")
+        .OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id).FirstOrDefault();
+    private bool creatingTournament;
     private List<Player> allPlayers = new();
     private List<int> joinedPlayerIds = new();
     private List<BannedCard> bannedCards = new();
+    private Season? previousCardSeason;
+    private bool copyingCards;
     private string newCardCategory = BannedCard.AddedCategory;
     private Dictionary<int, int> initialPointsMap = new();
 
@@ -258,9 +279,17 @@
     {
         message = null; errorMessage = null;
         activeSeason = await SeasonService.GetActiveAsync();
+        previousCardSeason = null;
         allPlayers = await PlayerService.GetAllAsync();
         if (activeSeason != null)
         {
+            var seasons = await SeasonService.GetAllAsync();
+            previousCardSeason = seasons
+                .Where(season => season.Status == "finished" &&
+                    (season.CreatedAt < activeSeason.CreatedAt ||
+                     (season.CreatedAt == activeSeason.CreatedAt && season.Id < activeSeason.Id)))
+                .OrderByDescending(season => season.CreatedAt).ThenByDescending(season => season.Id)
+                .FirstOrDefault();
             editRankPoints = string.Join(",", activeSeason.RankPointsList);
             var tournaments = await TournamentService.GetBySeasonAsync(activeSeason.Id);
             activeTournament = tournaments.FirstOrDefault(t => t.IsActive);
@@ -435,8 +464,34 @@
 
     private async Task CreateTournament()
     {
-        try { await TournamentService.CreateAsync(activeSeason!.Id, newTournamentName, newTournamentDeckCount); message = $"大会「{newTournamentName}」を作成しました"; newTournamentName = ""; await LoadData(); }
+        await CreateTournamentCore(null);
+    }
+
+    private async Task CreateTournamentFromPrevious()
+    {
+        if (previousTournament is { } source)
+            await CreateTournamentCore(source);
+    }
+
+    private async Task CreateTournamentCore(Tournament? source)
+    {
+        if (creatingTournament || activeSeason is null || activeTournament is not null ||
+            string.IsNullOrWhiteSpace(newTournamentName)) return;
+
+        creatingTournament = true;
+        var name = newTournamentName.Trim();
+        try
+        {
+            if (source is null)
+                await TournamentService.CreateAsync(activeSeason.Id, name, newTournamentDeckCount);
+            else
+                await TournamentService.CreateFromPreviousAsync(activeSeason.Id, name, source);
+            newTournamentName = "";
+            await LoadData();
+            message = $"大会「{name}」を作成しました";
+        }
         catch (Exception ex) { errorMessage = ex.Message; }
+        finally { creatingTournament = false; }
     }
 
     private async Task FinishTournament()
@@ -456,6 +511,28 @@
     {
         try { await PlayerService.CreateAsync(newPlayerName); message = $"プレイヤー「{newPlayerName}」を追加しました"; newPlayerName = ""; allPlayers = await PlayerService.GetAllAsync(); }
         catch (Exception ex) { errorMessage = ex.Message; }
+    }
+
+    private async Task CopyPreviousSeasonCards()
+    {
+        if (copyingCards || activeSeason is null || previousCardSeason is null) return;
+
+        int targetSeasonId = activeSeason.Id;
+        var sourceSeason = previousCardSeason;
+        copyingCards = true;
+        message = null;
+        errorMessage = null;
+        try
+        {
+            int added = await BannedCardService.CopyToSeasonAsync(sourceSeason.Id, targetSeasonId);
+            if (activeSeason?.Id == targetSeasonId)
+                bannedCards = await BannedCardService.GetBySeasonAsync(targetSeasonId);
+            message = added == 0
+                ? "引き継ぐカードはありません。"
+                : $"「{sourceSeason.Name}」から殿堂カードを{added}件引き継ぎました。";
+        }
+        catch (Exception ex) { errorMessage = ex.Message; }
+        finally { copyingCards = false; }
     }
 
     private async Task AddBannedCard()

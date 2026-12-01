@@ -126,11 +126,12 @@ public class PlayerService(Client supabase, AppConfig config)
 
             var sp = new SeasonPlayer
             {
-                Id = MockData.SeasonPlayers.Max(x => x.Id) + 1,
+                Id = MockData.SeasonPlayers.Select(x => x.Id).DefaultIfEmpty().Max() + 1,
                 SeasonId = seasonId,
                 TournamentId = tournamentId,
                 PlayerId = playerId,
                 RemainingDecks = deckCount,
+                InitialPoints = initialPoints,
                 TotalPoints = initialPoints,  // ← 初期勝ち点を設定
                 Player = MockData.Players.FirstOrDefault(p => p.Id == playerId)
             };
@@ -149,6 +150,7 @@ public class PlayerService(Client supabase, AppConfig config)
             TournamentId = tournamentId,
             PlayerId = playerId,
             RemainingDecks = deckCount,
+            InitialPoints = initialPoints,
             TotalPoints = initialPoints  // ← 初期勝ち点を設定
         };
         await supabase.From<SeasonPlayer>().Insert(spNew);
