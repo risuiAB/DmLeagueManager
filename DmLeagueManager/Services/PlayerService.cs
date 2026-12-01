@@ -64,35 +64,44 @@ public class PlayerService(Client supabase, AppConfig config)
     }
 
     /// <summary>シーズン総合順位（全大会の勝ち点合計）を取得</summary>
-    public async Task<List<SeasonRanking>> GetSeasonRankingsAsync(int seasonId)
+    public async Task<List<SeasonRanking>> GetSeasonRankingsAsync(
+        int seasonId, IReadOnlySet<int>? previousTournamentIds = null)
     {
+        List<SeasonPlayer> seasonPlayers;
         if (config.UseMock)
         {
             await Task.Delay(200);
-            var players = MockData.Players.ToDictionary(p => p.Id);
-            return MockData.SeasonPlayers
+            seasonPlayers = MockData.SeasonPlayers
                 .Where(sp => sp.SeasonId == seasonId)
-                .GroupBy(sp => sp.PlayerId)
-                .Select(g => new SeasonRanking
-                {
-                    Player = players.GetValueOrDefault(g.Key) ?? new Player { Name = "?" },
-                    TotalPoints = g.Sum(sp => sp.TotalPoints),
-                    TournamentCount = g.Count(),
-                    TotalWins = g.Sum(sp => sp.WinCount),
-                    TotalLoses = g.Sum(sp => sp.LoseCount),
-                })
-                .OrderByDescending(r => r.TotalPoints)
                 .ToList();
         }
+        else
+        {
+            var result = await supabase.From<SeasonPlayer>()
+                .Where(sp => sp.SeasonId == seasonId)
+                .Get();
+            seasonPlayers = result.Models;
+        }
 
-        var result = await supabase.From<SeasonPlayer>()
-            .Where(sp => sp.SeasonId == seasonId)
-            .Get();
-
-        var allPlayers = await GetAllAsync();
+        var allPlayers = config.UseMock ? MockData.Players : await GetAllAsync();
         var playerMap = allPlayers.ToDictionary(p => p.Id);
+        var rankings = RankPlayers(seasonPlayers);
+        if (previousTournamentIds is not null)
+        {
+            var previousRanks = RankPlayers(seasonPlayers.Where(sp =>
+                    sp.TournamentId is int id && previousTournamentIds.Contains(id)))
+                .Select((ranking, index) => (ranking.Player.Id, Rank: index + 1))
+                .Where(entry => entry.Id > 0)
+                .ToDictionary(entry => entry.Id, entry => entry.Rank);
 
-        return result.Models
+            foreach (var ranking in rankings)
+                if (previousRanks.TryGetValue(ranking.Player.Id, out var rank))
+                    ranking.PreviousRank = rank;
+        }
+
+        return rankings;
+
+        List<SeasonRanking> RankPlayers(IEnumerable<SeasonPlayer> entries) => entries
             .GroupBy(sp => sp.PlayerId)
             .Select(g => new SeasonRanking
             {
@@ -163,6 +172,7 @@ public class PlayerService(Client supabase, AppConfig config)
 public class SeasonRanking
 {
     public Player Player { get; set; } = null!;
+    public int? PreviousRank { get; set; }
     public int TotalPoints { get; set; }
     public int TournamentCount { get; set; }
     public int TotalWins { get; set; }

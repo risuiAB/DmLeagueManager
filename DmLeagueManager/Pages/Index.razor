@@ -41,7 +41,21 @@ else
                     <div class="@rankClass">@sRank</div>
                     <div class="player-info">
                         <div class="player-name">@r.Player.Name</div>
-                        <div style="font-size:11px; color:var(--text-dim)">@r.TournamentCount 大会参加</div>
+                        <div style="font-size:11px; color:var(--text-dim)">
+                            @r.TournamentCount 大会参加 · 前回
+                            @if (r.PreviousRank is int previousRank)
+                            {
+                                <span>@(previousRank)位</span>
+                                <span class="@(sRank < previousRank ? "text-win" : sRank > previousRank ? "text-lose" : "")"
+                                      aria-label="@(sRank < previousRank ? "順位上昇" : sRank > previousRank ? "順位下降" : "順位変動なし")">
+                                    @(sRank < previousRank ? "↑" : sRank > previousRank ? "↓" : "→")
+                                </span>
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                        </div>
                     </div>
                     <div class="player-stats">
                         <span class="text-win">@r.TotalWins 勝</span> / <span class="text-lose">@r.TotalLoses 敗</span>
@@ -238,7 +252,12 @@ else
             var tournaments = await TournamentService.GetBySeasonAsync(activeSeason.Id);
             activeTournament = tournaments.FirstOrDefault(t => t.IsActive);
             pastTournaments = tournaments.Where(t => !t.IsActive).ToList();
-            seasonRankings = await PlayerService.GetSeasonRankingsAsync(activeSeason.Id);
+            var latestCompleted = pastTournaments.OrderByDescending(t => t.CreatedAt)
+                .ThenByDescending(t => t.Id).FirstOrDefault();
+            var previousTournamentIds = pastTournaments
+                .Where(t => activeTournament != null || t.Id != latestCompleted?.Id)
+                .Select(t => t.Id).ToHashSet();
+            seasonRankings = await PlayerService.GetSeasonRankingsAsync(activeSeason.Id, previousTournamentIds);
 
             if (activeTournament != null)
             {
