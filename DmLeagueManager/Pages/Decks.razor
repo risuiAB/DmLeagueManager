@@ -74,17 +74,16 @@ else
             else
             {
                 <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:100px;">
-                    @foreach (var (deck, isActive) in filteredDecks)
+                    @foreach (var (deck, _) in filteredDecks)
                     {
                         bool isExpanded = expandedDeckId == deck.Id;
                         var stats = deckStatsMap.GetValueOrDefault(deck.Id);
 
-                        <div style="background:var(--surface); border:1px solid @(isActive ? "rgba(46,204,113,0.3)" : "var(--border)"); border-radius:10px; overflow:hidden;">
+                        <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden;">
                             <div style="padding:12px 14px; display:flex; align-items:center; gap:12px; cursor:pointer;"
                                  @onclick="() => ToggleDeck(deck.Id)">
-                                <div style="font-size:18px;">@(isActive ? "🟢" : "💀")</div>
                                 <div style="flex:1;">
-                                    <div style="font-weight:700; font-size:14px; color:@(isActive ? "var(--text)" : "var(--text-dim)")">
+                                    <div style="font-weight:700; font-size:14px; color:var(--text)">
                                         @deck.Name
                                     </div>
                                     @if (stats != null)
