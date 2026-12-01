@@ -103,7 +103,7 @@ else
                                         </div>
                                         <div style="display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11px; color:var(--text-dim); margin-top:2px;">
                                             <span>先攻使用率 @(stats.FirstPlayerUsageRate is double rate ? $"{rate:0.#}% ({stats.FirstPlayerGames}/{stats.KnownFirstPlayerGames}試合)" : "—")</span>
-                                            <span>平均選出 @(stats.AverageMatchIndex is double index ? $"{index:0.#}試合目" : "—")</span>
+                                            <span>本人の平均選出 @(stats.AveragePlayerMatchNumber is double number ? $"{number:0.#}試合目" : "—")</span>
                                         </div>
                                     }
                                 </div>

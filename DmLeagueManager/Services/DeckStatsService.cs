@@ -14,7 +14,7 @@ public class DeckStats
     public int KnownFirstPlayerGames { get; set; }
     public double? FirstPlayerUsageRate => KnownFirstPlayerGames == 0
         ? null : 100.0 * FirstPlayerGames / KnownFirstPlayerGames;
-    public double? AverageMatchIndex { get; set; }
+    public double? AveragePlayerMatchNumber { get; set; }
     public List<DeckMatchRecord> WinRecords { get; set; } = new();
     public List<DeckMatchRecord> LoseRecords { get; set; } = new();
 }
@@ -38,11 +38,26 @@ public class DeckStatsService(Client supabase, AppConfig config)
         if (deck == null) return new DeckStats { Deck = new Deck { Name = "不明" } };
 
         var stats = new DeckStats { Deck = deck };
-        long matchIndexSum = 0;
-        int indexedGames = 0;
+        var playerMatchNumbers = new Dictionary<int, int>();
+        long selectionNumberSum = 0;
+        int selections = 0;
 
-        foreach (var m in allMatches)
+        foreach (var m in allMatches.OrderBy(m => m.MatchIndex ?? int.MaxValue)
+                     .ThenBy(m => m.PlayedAt).ThenBy(m => m.Id))
         {
+            bool playerWon = m.WinnerPlayerId == deck.PlayerId;
+            bool playerLost = m.LoserPlayerId == deck.PlayerId;
+            if (playerWon || playerLost)
+            {
+                int matchNumber = playerMatchNumbers.GetValueOrDefault(m.TournamentId) + 1;
+                playerMatchNumbers[m.TournamentId] = matchNumber;
+                if ((playerWon && m.WinnerDeckId == deckId) || (playerLost && m.LostDeckId == deckId))
+                {
+                    selectionNumberSum += matchNumber;
+                    selections++;
+                }
+            }
+
             bool won = m.WinnerDeckId == deckId;
             if (!won && m.LostDeckId != deckId)
                 continue;
@@ -53,12 +68,6 @@ public class DeckStatsService(Client supabase, AppConfig config)
                 stats.KnownFirstPlayerGames++;
                 if (m.FirstPlayerId == (won ? m.WinnerPlayerId : m.LoserPlayerId))
                     stats.FirstPlayerGames++;
-            }
-
-            if (m.MatchIndex is > 0)
-            {
-                matchIndexSum += m.MatchIndex.Value;
-                indexedGames++;
             }
 
             if (won)
@@ -87,7 +96,7 @@ public class DeckStatsService(Client supabase, AppConfig config)
             }
         }
 
-        stats.AverageMatchIndex = indexedGames == 0 ? null : (double)matchIndexSum / indexedGames;
+        stats.AveragePlayerMatchNumber = selections == 0 ? null : (double)selectionNumberSum / selections;
         return stats;
     }
 }
