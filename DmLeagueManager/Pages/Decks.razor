@@ -101,6 +101,10 @@ else
                                                 <span style="margin-left:6px;">試合なし</span>
                                             }
                                         </div>
+                                        <div style="display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11px; color:var(--text-dim); margin-top:2px;">
+                                            <span>先攻使用率 @(stats.FirstPlayerUsageRate is double rate ? $"{rate:0.#}% ({stats.FirstPlayerGames}/{stats.KnownFirstPlayerGames}試合)" : "—")</span>
+                                            <span>平均選出 @(stats.AverageMatchIndex is double index ? $"{index:0.#}試合目" : "—")</span>
+                                        </div>
                                     }
                                 </div>
                                 @if (stats != null && stats.TotalGames > 0)

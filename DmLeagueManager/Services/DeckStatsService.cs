@@ -10,6 +10,11 @@ public class DeckStats
     public int LoseCount { get; set; }
     public int TotalGames => WinCount + LoseCount;
     public double WinRate => TotalGames == 0 ? 0 : Math.Round((double)WinCount / TotalGames * 100, 1);
+    public int FirstPlayerGames { get; set; }
+    public int KnownFirstPlayerGames { get; set; }
+    public double? FirstPlayerUsageRate => KnownFirstPlayerGames == 0
+        ? null : 100.0 * FirstPlayerGames / KnownFirstPlayerGames;
+    public double? AverageMatchIndex { get; set; }
     public List<DeckMatchRecord> WinRecords { get; set; } = new();
     public List<DeckMatchRecord> LoseRecords { get; set; } = new();
 }
@@ -33,10 +38,30 @@ public class DeckStatsService(Client supabase, AppConfig config)
         if (deck == null) return new DeckStats { Deck = new Deck { Name = "不明" } };
 
         var stats = new DeckStats { Deck = deck };
+        long matchIndexSum = 0;
+        int indexedGames = 0;
 
         foreach (var m in allMatches)
         {
-            if (m.WinnerDeckId == deckId)
+            bool won = m.WinnerDeckId == deckId;
+            if (!won && m.LostDeckId != deckId)
+                continue;
+
+            if (m.FirstPlayerId.HasValue &&
+                (m.FirstPlayerId == m.WinnerPlayerId || m.FirstPlayerId == m.LoserPlayerId))
+            {
+                stats.KnownFirstPlayerGames++;
+                if (m.FirstPlayerId == (won ? m.WinnerPlayerId : m.LoserPlayerId))
+                    stats.FirstPlayerGames++;
+            }
+
+            if (m.MatchIndex is > 0)
+            {
+                matchIndexSum += m.MatchIndex.Value;
+                indexedGames++;
+            }
+
+            if (won)
             {
                 // このデッキが勝った試合
                 var lostDeck = deckMap.GetValueOrDefault(m.LostDeckId);
@@ -48,7 +73,7 @@ public class DeckStatsService(Client supabase, AppConfig config)
                     PlayedAt = m.PlayedAt
                 });
             }
-            else if (m.LostDeckId == deckId)
+            else
             {
                 // このデッキが負けた試合
                 var winnerDeck = deckMap.GetValueOrDefault(m.WinnerDeckId);
@@ -62,6 +87,7 @@ public class DeckStatsService(Client supabase, AppConfig config)
             }
         }
 
+        stats.AverageMatchIndex = indexedGames == 0 ? null : (double)matchIndexSum / indexedGames;
         return stats;
     }
 }
