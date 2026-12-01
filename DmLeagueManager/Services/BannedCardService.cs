@@ -20,7 +20,7 @@ public class BannedCardService(Client supabase, AppConfig config)
         return result.Models;
     }
 
-    public async Task<BannedCard> AddAsync(int seasonId, string cardName)
+    public async Task<BannedCard> AddAsync(int seasonId, string cardName, string category)
     {
         if (config.UseMock)
         {
@@ -30,13 +30,14 @@ public class BannedCardService(Client supabase, AppConfig config)
                 Id = MockData.BannedCards.Any() ? MockData.BannedCards.Max(b => b.Id) + 1 : 1,
                 SeasonId = seasonId,
                 CardName = cardName,
+                Category = category,
                 CreatedAt = DateTime.Now
             };
             MockData.BannedCards.Add(card);
             return card;
         }
 
-        var newCard = new BannedCard { SeasonId = seasonId, CardName = cardName };
+        var newCard = new BannedCard { SeasonId = seasonId, CardName = cardName, Category = category };
         var result = await supabase.From<BannedCard>().Insert(newCard);
         return result.Model!;
     }
